@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OP Schedule</title>
+<meta name="claude:search" content="A private hospital outpatient (OP) schedule manager. Shows today’s departments with doctor and token limit, lets you mark a doctor on leave for the day, edit tomorrow or any date, and keep a regular weekly schedule. Works on a phone, data stays in the browser.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Noto+Sans+Malayalam:wght@400;600&display=swap">
+<style>
+:root{--bg:#F6F7F5;--sf:#fff;--ink:#16302E;--mu:#566663;--ln:#D3DBD8;--ac:#0E6B62;--onac:#fff;--tn:#E1EFEC;--lv:#B3261E;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0E1918;--sf:#152524;--ink:#E4EFED;--mu:#94A8A5;--ln:#2A3F3D;--ac:#4FC1B4;--onac:#04201D;--tn:#1B3633;--lv:#FF8A80}}
+:root[data-theme="dark"]{--bg:#0E1918;--sf:#152524;--ink:#E4EFED;--mu:#94A8A5;--ln:#2A3F3D;--ac:#4FC1B4;--onac:#04201D;--tn:#1B3633;--lv:#FF8A80}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.4 "Source Sans 3","Noto Sans Malayalam",system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:16px}
+h1,h2,h3,p{margin:0}
+.top{padding:8px 0 14px}
+.wd{font-size:34px;font-weight:600;line-height:1.3}
+.dt{color:var(--mu);font-size:17px}
+nav{display:flex;gap:6px;margin:6px 0 16px;border-bottom:1px solid var(--ln)}
+nav button{flex:1;min-height:48px;background:none;border:0;border-bottom:3px solid transparent;color:var(--mu);font:inherit;font-size:16px;font-weight:600;cursor:pointer}
+nav button.on{color:var(--ac);border-bottom-color:var(--ac)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:8px;padding:14px}
+.row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.card h3{font-size:20px;font-weight:700}
+.tok{text-align:right;white-space:nowrap}
+.tok b{display:block;font-size:30px;line-height:1;color:var(--ac);font-variant-numeric:tabular-nums}
+.tok span{font-size:14px;color:var(--mu)}
+.nl{font-size:22px;font-weight:700;color:var(--ac)}
+.doc{margin-top:6px;font-size:19px}
+.doc.lv s{color:var(--mu)}
+.doc em{font-style:normal;font-weight:700;color:var(--lv)}
+.mu{color:var(--mu);font-size:15px}
+.tag{display:inline-block;margin-top:6px;padding:2px 8px;border-radius:4px;background:var(--tn);color:var(--ac);font-size:14px;font-weight:600}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+button.b{min-height:48px;padding:0 16px;border-radius:6px;border:1px solid var(--ac);background:var(--sf);color:var(--ac);font:inherit;font-size:16px;font-weight:600;cursor:pointer}
+button.b.p{background:var(--ac);color:var(--onac)}
+button.b.d{border-color:var(--lv);color:var(--lv)}
+button.b.w{width:100%;margin-top:14px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.empty{padding:24px 16px;border:1px dashed var(--ln);border-radius:8px;color:var(--mu)}
+.days{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.days span{padding:2px 8px;border-radius:4px;background:var(--tn);font-size:15px}
+label{display:block;margin:12px 0 4px;font-weight:600;font-size:16px}
+input[type=text],input[type=number],input[type=date],select{width:100%;min-height:48px;padding:0 12px;border:1px solid var(--ln);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+input:disabled{opacity:.5}
+.ck{display:flex;align-items:center;gap:10px;min-height:44px;margin:0;font-weight:400}
+.ck input{width:24px;height:24px;accent-color:var(--ac)}
+.cks{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+#ov{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:5}
+#ov.on{display:flex}
+#md{background:var(--sf);width:100%;max-width:520px;max-height:92%;overflow:auto;border-radius:12px 12px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+#md h2{font-size:22px;margin-bottom:4px}
+.er{color:var(--lv);font-weight:600;margin-top:8px;min-height:1px}
+@media(min-width:600px){#ov{align-items:center}#md{border-radius:12px}}
+.note{margin-top:20px;color:var(--mu);font-size:14px}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div id="ov"><div id="md" role="dialog" aria-modal="true"></div></div>
+<script>
+const KEY="op-schedule-v1";
+const ML=["ഞായറാഴ്ച","തിങ്കളാഴ്ച","ചൊവ്വാഴ്ച","ബുധനാഴ്ച","വ്യാഴാഴ്ച","വെള്ളിയാഴ്ച","ശനിയാഴ്ച"];
+const ORDER=[1,2,3,4,5,6,0];
+const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+let S=load(),tab="today",pick="",curDay=fmt(new Date());
+const $=id=>document.getElementById(id);
+function seed(){const A=[1,2,3,4,5,6],mk=(n,d,f)=>({id:uid(),name:n,doctor:"",tokens:null,days:d,first:!!f});
+return[mk("General OP",[0]),mk("Dental",A),mk("Medicine",A),mk("Pediatrics (Children)",A),mk("Orthopaedics (Bones)",[2,4,5,6]),mk("Gynaecology (Women)",[1,3,5]),mk("Anaesthesia (PAC)",A),mk("NCD",A),mk("Eye",[1,3,6]),mk("Polio",[3]),mk("Mental OP",[4],true),mk("Surgery",[1,3,6]),mk("Anuyatra / Speech Therapy",[4])]}
+function load(){let o=null;try{const r=localStorage.getItem(KEY);if(r)o=JSON.parse(r)}catch(e){}
+if(o&&Array.isArray(o.depts)&&(o.depts.length||o.seeded)){let ds=o.depts;if(!o.m1)ds=ds.filter(d=>d.name!=="Ophthalmology (Eye testing only)");if(!o.m2)ds=migrate(ds);return{depts:ds,ov:o.ov||{},seeded:true,m1:true,m2:true}}
+return{depts:migrate(seed()),ov:(o&&o.ov)||{},seeded:true,m1:true,m2:true}}
+function migrate(ds){
+const R=[["Medicine","General Medicine","Dr. Fenny"],["Pediatrics (Children)","Pediatrics","Dr. Shahida"],["Gynaecology (Women)","Gynaecology","Dr. Saleema / Dr. Shruthi"],["Surgery","General Surgery","Dr. Prashob"],["Dental","Dental","Dr. Bindu / Dr. Bineesh"],["NCD","NCD","Dr. Keshavanunni"],["Orthopaedics (Bones)","Orthopaedics","Dr. Rasheed"],["Eye","Eye Testing (Optometry)",""]];
+R.forEach(r=>{const d=ds.find(x=>x.name===r[0]);if(d){d.name=r[1];if(!d.doctor)d.doctor=r[2]}});
+const or=ds.find(x=>x.name==="Orthopaedics");if(or&&or.days.join()==="2,4,5,6")or.days=[2,4,5];
+if(!ds.some(x=>/palliative/i.test(x.name)))ds.push({id:uid(),name:"Palliative Care",doctor:"Dr. Jyothishree",tokens:null,days:[3],first:false});
+return ds}
+function runs(d,date){const x=parse(date);return d.days.includes(x.getDay())&&(!d.first||x.getDate()<=7)}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function fmt(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function parse(s){const p=s.split("-");return new Date(+p[0],+p[1]-1,+p[2])}
+function addD(s,n){const d=parse(s);d.setDate(d.getDate()+n);return fmt(d)}
+function nice(s){const d=parse(s);return d.getDate()+" "+MON[d.getMonth()]+" "+d.getFullYear()}
+function esc(t){return String(t==null?"":t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function uid(){return "d"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function ovr(d){return S.ov[d]||(S.ov[d]={rm:[],add:[],ed:{},lv:[]})}
+function prune(){const lim=addD(fmt(new Date()),-45);for(const k in S.ov)if(k<lim)delete S.ov[k]}
+function eff(date){
+  const o=S.ov[date]||{},dow=parse(date).getDay(),rm=o.rm||[],add=o.add||[],ed=o.ed||{},lv=o.lv||[];
+  return S.depts.filter(d=>(runs(d,date)&&!rm.includes(d.id))||add.includes(d.id)).map(d=>{
+    const e=ed[d.id];
+    return{d,doctor:e?e.doctor:d.doctor,tokens:e?e.tokens:d.tokens,leave:lv.includes(d.id),edited:!!e,special:add.includes(d.id)&&!runs(d,date)};
+  });
+}
+function tokTxt(t){return t==null?"No Limit":String(t)}
+function viewDate(){return tab==="today"?fmt(new Date()):tab==="tomorrow"?addD(fmt(new Date()),1):pick}
+
+function render(){
+  curDay=fmt(new Date());
+  if(!pick)pick=addD(curDay,2);
+  let h="";
+  const tabs=[["today","Today"],["tomorrow","Tomorrow"],["date","Pick date"],["regular","Regular"]];
+  if(tab==="regular"){h+=`<div class="top"><h1 class="wd" style="font-size:26px">Regular weekly schedule</h1><p class="dt">Changes here apply to every matching weekday.</p></div>`}
+  else{
+    const dt=viewDate(),t=tab==="today"?"Today’s OP Schedule":tab==="tomorrow"?"Tomorrow’s OP Schedule":"OP Schedule";
+    h+=`<div class="top"><p class="dt">${t}</p><h1 class="wd">${ML[parse(dt).getDay()]}</h1><p class="dt">${nice(dt)}</p></div>`;
+  }
+  h+="<nav>"+tabs.map(t=>`<button class="${tab===t[0]?"on":""}" onclick="setTab('${t[0]}')">${t[1]}</button>`).join("")+"</nav>";
+  if(tab==="date")h+=`<label for="pd" style="margin-top:0">Date</label><input type="date" id="pd" value="${pick}" onchange="setPick(this.value)" style="margin-bottom:14px">`;
+  h+=tab==="regular"?regularView():dayView(viewDate());
+  h+=`<p class="note"><a href="tel:04952223422" style="color:var(--ac);font-weight:600">Call hospital: 04952223422</a></p><p class="note" style="margin-top:6px">OP ticket 8 AM to 12.30 PM. Consultation 8 AM to 1 PM. Evening OP 2 PM to 8 PM. UHID (e-Health) registration is required for OP tickets.</p><p class="note" style="margin-top:6px">Saved on this device only. Nothing is sent to a server.</p>`;
+  $("app").innerHTML=h;
+}
+function dayView(date){
+  const list=eff(date),isToday=date===curDay;
+  let h="";
+  if(!list.length)h+=`<div class="empty">No OP departments on this day. Add departments in the Regular tab, or add one for this day below.</div>`;
+  else h+=`<div class="grid">`+list.map(x=>{
+    const id=x.d.id;
+    const doc=x.doctor?(x.leave?`<s>${esc(x.doctor)}</s> <em>(On Leave)</em>`:esc(x.doctor)):`<span class="mu">Doctor not set</span>`;
+    let b=`<button class="b" onclick="editDay('${date}','${id}')">Edit</button>`;
+    if(isToday)b=(x.leave?`<button class="b d" onclick="undoLeave('${id}')">Undo leave</button>`:`<button class="b d" onclick="askLeave('${id}')">Mark as On Leave</button>`)+b;
+    return `<div class="card"><div class="row"><h3>${esc(x.d.name)}</h3><div class="tok"><b class="${x.tokens==null?"nl":""}">${tokTxt(x.tokens)}</b>${x.tokens==null?"":"<span>tokens</span>"}</div></div>
+    <div class="doc ${x.leave?"lv":""}">${doc}</div>${x.special?`<span class="tag">Special OP</span> `:""}${x.edited?`<span class="tag">Changed for this day</span>`:""}<div class="btns">${b}</div></div>`;
+  }).join("")+`</div>`;
+  h+=`<button class="b w" onclick="addToDay('${date}')">Add a department to this day</button>`;
+  return h;
+}
+function regularView(){
+  let h=S.depts.length?`<div class="grid">`+S.depts.map(d=>`<div class="card"><div class="row"><h3>${esc(d.name)}</h3><div class="tok"><b class="${d.tokens==null?"nl":""}">${tokTxt(d.tokens)}</b>${d.tokens==null?"":"<span>tokens</span>"}</div></div>
+  <div class="doc">${d.doctor?esc(d.doctor):`<span class="mu">Doctor not set</span>`}</div>
+  <div class="days">${ORDER.filter(i=>d.days.includes(i)).map(i=>`<span>${ML[i]}</span>`).join("")||`<span>No regular days</span>`}${d.first?"<span>First of month only</span>":""}</div>
+  <div class="btns"><button class="b" onclick="editDept('${d.id}')">Edit</button></div></div>`).join("")+`</div>`
+  :`<div class="empty">No departments yet. Add your first department to begin.</div>`;
+  return h+`<button class="b p w" onclick="editDept('')">Add department</button>`;
+}
+function setTab(t){tab=t;render()}
+function setPick(v){if(v){pick=v;render()}}
+
+/* modal */
+function openM(html){$("md").innerHTML=html;$("ov").classList.add("on")}
+function closeM(){$("ov").classList.remove("on");$("md").innerHTML=""}
+$("ov").addEventListener("click",e=>{if(e.target===$("ov"))closeM()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeM()});
+function err(m){$("er").textContent=m}
+function tokF(v){return `<label for="tm">Token limit</label><select id="tm" onchange="tmChg()"><option value="n" ${v!=null?"selected":""}>Fixed number</option><option value="u" ${v==null?"selected":""}>No Limit</option></select><input id="tn" type="number" min="1" inputmode="numeric" placeholder="e.g. 40" value="${v==null?"":v}" ${v==null?"disabled":""} style="margin-top:8px">`}
+function tmChg(){const u=$("tm").value==="u";$("tn").disabled=u;if(!u)$("tn").focus()}
+function tokV(){if($("tm").value==="u")return null;const n=parseInt($("tn").value,10);return n>0?n:undefined}
+
+/* leave (today only) */
+function askLeave(id){const d=S.depts.find(x=>x.id===id);
+  openM(`<h2>Mark as On Leave</h2><p>Are you sure this doctor is on leave today?</p><p class="mu" style="margin-top:6px">${esc(d.name)}</p><div class="btns"><button class="b p" onclick="doLeave('${id}')">Confirm</button><button class="b" onclick="closeM()">Cancel</button></div>`)}
+function doLeave(id){const o=ovr(fmt(new Date()));if(!o.lv.includes(id))o.lv.push(id);save();closeM();render()}
+function undoLeave(id){const o=ovr(fmt(new Date()));o.lv=o.lv.filter(x=>x!==id);save();render()}
+
+/* date-specific edits */
+function editDay(date,id){
+  const x=eff(date).find(e=>e.d.id===id);if(!x)return;
+  openM(`<h2>${esc(x.d.name)}</h2><p class="mu">Changes apply to ${nice(date)} only.</p>
+  <label for="dn">Doctor</label><input type="text" id="dn" value="${esc(x.doctor)}" placeholder="Doctor’s name">${tokF(x.tokens)}<p class="er" id="er"></p>
+  <div class="btns"><button class="b p" onclick="saveDay('${date}','${id}')">Save</button><button class="b" onclick="closeM()">Cancel</button></div>
+  <div class="btns">${x.edited?`<button class="b" onclick="resetDay('${date}','${id}')">Reset to regular</button>`:""}<button class="b d" onclick="removeDay('${date}','${id}')">Remove from this day</button></div>`)}
+function saveDay(date,id){const t=tokV();if(t===undefined)return err("Enter a token number above 0, or choose No Limit.");
+  ovr(date).ed[id]={doctor:$("dn").value.trim(),tokens:t};save();closeM();render()}
+function resetDay(date,id){delete ovr(date).ed[id];save();closeM();render()}
+function removeDay(date,id){const o=ovr(date);if(o.add.includes(id))o.add=o.add.filter(x=>x!==id);else if(!o.rm.includes(id))o.rm.push(id);
+  delete o.ed[id];o.lv=o.lv.filter(x=>x!==id);save();closeM();render()}
+function addToDay(date){
+  const here=eff(date).map(x=>x.d.id),rest=S.depts.filter(d=>!here.includes(d.id));
+  openM(`<h2>Add to ${nice(date)}</h2>`+(rest.length?`<p class="mu">Pick a department to run on this day only.</p><div class="btns" style="flex-direction:column">${rest.map(d=>`<button class="b" onclick="doAdd('${date}','${d.id}')">${esc(d.name)}</button>`).join("")}</div>`:`<p>Every department is already on this day.</p>`)+`<div class="btns"><button class="b" onclick="closeM()">Close</button></div>`)}
+function doAdd(date,id){const o=ovr(date);if(o.rm.includes(id))o.rm=o.rm.filter(x=>x!==id);else if(!o.add.includes(id))o.add.push(id);save();closeM();render()}
+
+/* regular departments */
+function editDept(id){
+  const d=id?S.depts.find(x=>x.id===id):{name:"",doctor:"",tokens:null,days:[]};
+  openM(`<h2>${id?"Edit department":"Add department"}</h2>
+  <label for="nm">Department name</label><input type="text" id="nm" value="${esc(d.name)}" placeholder="Department">
+  <label for="dn">Doctor</label><input type="text" id="dn" value="${esc(d.doctor)}" placeholder="Doctor’s name">${tokF(d.tokens)}
+  <label>Operates on</label><div class="cks">${ORDER.map(i=>`<label class="ck"><input type="checkbox" class="dy" value="${i}" ${d.days.includes(i)?"checked":""}>${ML[i]}</label>`).join("")}</div><label class="ck"><input type="checkbox" id="fm" ${d.first?"checked":""}>Only the first such day of each month (e.g. first Thursday)</label><p class="er" id="er"></p>
+  <div class="btns"><button class="b p" onclick="saveDept('${id}')">Save</button><button class="b" onclick="closeM()">Cancel</button>${id?`<button class="b d" onclick="askDel('${id}')">Delete</button>`:""}</div>`)}
+function saveDept(id){
+  const nm=$("nm").value.trim();if(!nm)return err("Enter a department name.");
+  const t=tokV();if(t===undefined)return err("Enter a token number above 0, or choose No Limit.");
+  const days=[...document.querySelectorAll(".dy:checked")].map(c=>+c.value);
+  const rec={id:id||uid(),name:nm,doctor:$("dn").value.trim(),tokens:t,days,first:$("fm").checked};
+  if(id)S.depts=S.depts.map(d=>d.id===id?rec:d);else S.depts.push(rec);
+  save();closeM();render()}
+function askDel(id){const d=S.depts.find(x=>x.id===id);
+  openM(`<h2>Delete department?</h2><p>${esc(d.name)} will be removed from the regular schedule and from all saved day changes.</p><div class="btns"><button class="b d" onclick="doDel('${id}')">Delete</button><button class="b" onclick="closeM()">Cancel</button></div>`)}
+function doDel(id){S.depts=S.depts.filter(d=>d.id!==id);
+  for(const k in S.ov){const o=S.ov[k];o.rm=(o.rm||[]).filter(x=>x!==id);o.add=(o.add||[]).filter(x=>x!==id);o.lv=(o.lv||[]).filter(x=>x!==id);if(o.ed)delete o.ed[id]}
+  save();closeM();render()}
+
+/* keep date current */
+function tick(){if(fmt(new Date())!==curDay&&!$("ov").classList.contains("on"))render()}
+setInterval(tick,30000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)tick()});
+prune();save();render();
+</script>
+</body>
+</html>
